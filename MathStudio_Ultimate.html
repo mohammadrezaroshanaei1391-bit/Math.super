@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MathStudio Ultimate</title>
+<style>
+:root{--bg:#0b1020;--panel:#131c31;--panel2:#1b2942;--line:#2b3a56;--text:#eaf1ff;--muted:#9fb0ca;--accent:#69a7ff;--good:#43d6a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#10182a;border-bottom:1px solid var(--line);gap:12px}
+h1{font-size:19px;margin:0}small,.muted{color:var(--muted)}button,select,input{font:inherit}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 12px;border-radius:9px;cursor:pointer}
+button:hover,button.active{border-color:var(--accent);background:#243a5d}button:disabled{opacity:.4;cursor:not-allowed}
+main{display:grid;grid-template-columns: minmax(0,1fr) 330px;gap:12px;padding:12px;height:calc(100vh - 64px)}
+.workspace{display:flex;flex-direction:column;min-width:0;gap:10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:9px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.toolbar button{padding:8px 10px;font-size:13px}.toolbar label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
+.toolbar input[type=color]{width:32px;height:30px;padding:0;border:0;background:none}.toolbar input[type=range]{width:75px}
+.canvaswrap{position:relative;flex:1;min-height:320px;background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.status{position:absolute;bottom:9px;left:12px;background:#111c;color:#fff;padding:5px 9px;border-radius:7px;font-size:11px;pointer-events:none}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;overflow:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}.tabs button{font-size:12px;padding:8px}
+.section{display:none}.section.active{display:block}.section h2{font-size:16px;margin:8px 0 12px}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font-size:12px;color:var(--muted)}
+input,select{background:#0d1628;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px;width:100%;min-width:0}
+.row{display:flex;gap:7px}.row>*{flex:1;min-width:0}.result{background:#0b1425;border:1px solid var(--line);border-radius:9px;padding:11px;min-height:42px;overflow-wrap:anywhere;line-height:1.8}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.keypad button{padding:12px 4px}
+.list{font-size:12px;line-height:1.9;color:var(--muted);padding-right:18px}
+footer{font-size:11px;color:var(--muted);padding:5px}
+@media(max-width:850px){main{grid-template-columns:1fr;height:auto;min-height:calc(100vh - 64px)}.canvaswrap{height:55vh;flex:none}aside{min-height:420px}header{height:auto;min-height:64px} }
+</style>
+</head>
+<body>
+<header><div><h1>∑ MathStudio Ultimate</h1><small>محیط یکپارچه ریاضی، هندسه پویا و تخته‌سفید</small></div><div class="row" style="max-width:330px"><button id="undo">↶ بازگشت</button><button id="redo">↷ انجام مجدد</button><button id="clear">پاک‌کردن تخته</button></div></header>
+<main>
+<div class="workspace">
+<div class="toolbar" id="tools">
+<button data-tool="select" class="active">↖ انتخاب</button><button data-tool="pen">✎ قلم</button><button data-tool="highlighter">▰ هایلایتر</button><button data-tool="eraser">⌫ پاک‌کن</button>
+<button data-tool="line">╱ خط</button><button data-tool="segment">／ پاره‌خط</button><button data-tool="ray">↗ نیم‌خط</button><button data-tool="arrow">➜ بردار</button>
+<button data-tool="rect">□ مستطیل</button><button data-tool="circle">◯ دایره</button><button data-tool="triangle">△ مثلث</button><button data-tool="point">• نقطه</button>
+<button data-tool="text">T متن</button><button data-tool="grid">▦ شبکه</button>
+<label>رنگ <input type="color" id="color" value="#1769d2"></label><label>ضخامت <input type="range" id="width" min="1" max="18" value="3"></label>
+<button id="export">خروجی PNG</button><button id="save">ذخیره پروژه</button><button id="load">بازکردن پروژه</button><input id="file" type="file" accept=".json" hidden>
+</div>
+<div class="canvaswrap"><canvas id="board"></canvas><div class="status" id="status">ابزار انتخاب | آماده</div></div>
+<footer>راهنما: برای ترسیم، ابزار را انتخاب و روی تخته بکشید. برای جابه‌جایی نما از ابزار انتخاب استفاده کنید. پروژه‌ها به‌صورت JSON ذخیره می‌شوند.</footer>
+</div>
+<aside>
+<div class="tabs"><button data-tab="calc" class="active">محاسبات</button><button data-tab="graph">نمودار</button><button data-tab="geometry">هندسه</button><button data-tab="trig">مثلثات</button><button data-tab="notes">یادداشت</button></div>
+<section id="calc" class="section active"><h2>ماشین‌حساب علمی و جبری</h2>
+<div class="field"><label>عبارت ریاضی</label><input id="expr" dir="ltr" placeholder="مثلاً: (12/5)^2 + sqrt(16)"></div>
+<div class="row"><button id="calculate">محاسبه</button><button id="fraction">تبدیل به کسر</button></div><div class="field"><label>نتیجه</label><div class="result" id="calcResult">نتیجه اینجا نمایش داده می‌شود.</div></div>
+<div class="keypad" id="keys"><button>7</button><button>8</button><button>9</button><button>/</button><button>4</button><button>5</button><button>6</button><button>*</button><button>1</button><button>2</button><button>3</button><button>-</button><button>0</button><button>.</button><button>( )</button><button>+</button><button>sqrt(</button><button>^</button><button>pi</button><button>sin(</button><button>cos(</button><button>tan(</button><button>log(</button><button>sqrt(</button></div>
+<p class="muted" style="font-size:11px">توابع: sin, cos, tan, asin, acos, atan, sqrt, abs, log, ln, exp, pi. زاویه‌ها در این ماشین‌حساب برحسب رادیان‌اند.</p></section>
+<section id="graph" class="section"><h2>رسم نمودار تابع</h2><div class="field"><label>تابع برحسب x</label><input id="function" dir="ltr" value="sin(x)" placeholder="x^2 - 3*x + 1"></div><div class="row"><div class="field"><label>حداقل x</label><input id="xmin" value="-10" type="number"></div><div class="field"><label>حداکثر x</label><input id="xmax" value="10" type="number"></div></div><button id="plot">رسم روی تخته</button><p class="muted" style="font-size:11px">نمونه: x^2، sin(x)، cos(x)، 1/x، sqrt(x). از * برای ضرب استفاده کنید.</p></section>
+<section id="geometry" class="section"><h2>محاسبات هندسی</h2><div class="field"><label>طول ضلع اول</label><input id="ga" type="number" value="3"></div><div class="field"><label>طول ضلع دوم</label><input id="gb" type="number" value="4"></div><div class="field"><label>طول ضلع سوم / ارتفاع</label><input id="gc" type="number" value="5"></div><button id="triangleCalc">محاسبه مثلث</button><div class="result" id="geoResult">برای محاسبه، مقادیر را وارد کنید.</div><hr style="border-color:var(--line)"><div class="field"><label>شعاع دایره</label><input id="radius" type="number" value="5"></div><button id="circleCalc">محاسبه دایره</button><div class="result" id="circleResult"></div></section>
+<section id="trig" class="section"><h2>ماشین‌حساب مثلثاتی</h2><div class="field"><label>زاویه</label><input id="angle" type="number" value="30"></div><div class="field"><label>واحد زاویه</label><select id="angleUnit"><option value="deg">درجه</option><option value="rad">رادیان</option></select></div><button id="trigCalc">محاسبه نسبت‌ها</button><div class="result" id="trigResult"></div></section>
+<section id="notes" class="section"><h2>دفترچه یادداشت</h2><div class="field"><label>یادداشت‌های پروژه</label><textarea id="notesText" rows="10" style="width:100%;background:#0d1628;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"></textarea></div><button id="copyNotes">کپی یادداشت</button></section>
+</aside>
+</main>
+<script>
+const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');let tool='pen',color='#1769d2',lineWidth=3,objects=[],redoStack=[],drawing=null,grid=false,view={scale:1,ox:0,oy:0};
+function resize(){let r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);render()}window.addEventListener('resize',resize);
+function snapshot(){redoStack=[];objects.push({type:'snapshot'});if(objects.length>4000)objects.shift()}
+function pos(e){let r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function render(){let w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+if(grid){ctx.strokeStyle='#e7edf5';ctx.lineWidth=1;for(let x=0;x<w;x+=25){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=25){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}}
+objects.forEach(o=>{if(o.type==='snapshot')return;drawObj(o)});if(drawing)drawObj(drawing)}
+function drawObj(o){ctx.save();ctx.strokeStyle=o.color||'#1769d2';ctx.fillStyle=o.color||'#1769d2';ctx.lineWidth=o.width||2;ctx.lineCap='round';ctx.lineJoin='round';
+if(o.type==='pen'||o.type==='highlighter'){ctx.globalAlpha=o.type==='highlighter'?.25:1;ctx.beginPath();(o.points||[]).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
+else if(o.type==='eraser'){ctx.globalCompositeOperation='destination-out';ctx.lineWidth=o.width*5;ctx.beginPath();(o.points||[]).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
+else if(o.type==='line'||o.type==='segment'||o.type==='ray'||o.type==='arrow'){let a=o.a,b=o.b;if(a&&b){let dx=b.x-a.x,dy=b.y-a.y;if(o.type==='ray'){b={x:a.x+dx*100,y:a.y+dy*100}}if(o.type==='line'){a={x:a.x-dx*100,y:a.y-dy*100};b={x:a.x+dx*100,y:a.y+dy*100}}ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();if(o.type==='arrow'){let ang=Math.atan2(dy,dx);ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-13*Math.cos(ang-.4),b.y-13*Math.sin(ang-.4));ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-13*Math.cos(ang+.4),b.y-13*Math.sin(ang+.4));ctx.stroke()}}}
+else if(o.type==='rect'){ctx.strokeRect(o.a.x,o.a.y,o.b.x-o.a.x,o.b.y-o.a.y)}
+else if(o.type==='circle'){let r=Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y);ctx.beginPath();ctx.arc(o.a.x,o.a.y,r,0,Math.PI*2);ctx.stroke()}
+else if(o.type==='triangle'){ctx.beginPath();ctx.moveTo(o.a.x,o.a.y);ctx.lineTo(o.b.x,o.b.y);ctx.lineTo(o.c.x,o.c.y);ctx.closePath();ctx.stroke()}
+else if(o.type==='point'){ctx.beginPath();ctx.arc(o.a.x,o.a.y,4,0,Math.PI*2);ctx.fill()}
+else if(o.type==='text'){ctx.font='18px Tahoma';ctx.fillText(o.text,o.a.x,o.a.y)}
+else if(o.type==='plot'){ctx.strokeStyle=o.color;ctx.lineWidth=2;ctx.beginPath();let started=false;for(let x=0;x<canvas.clientWidth;x+=2){let xv=(x-o.origin.x)/o.unit,yv=o.fn(xv);let y=o.origin.y-yv*o.unit;if(Number.isFinite(y)&&Math.abs(y)<canvas.clientHeight*5){if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)}else started=false}ctx.stroke()}
+ctx.restore()}
+function add(o){snapshot();objects.push(o);render()}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('status').textContent='ابزار فعال: '+b.textContent});
+document.getElementById('color').oninput=e=>color=e.target.value;document.getElementById('width').oninput=e=>lineWidth=+e.target.value;
+canvas.addEventListener('pointerdown',e=>{let p=pos(e);canvas.setPointerCapture(e.pointerId);if(tool==='grid'){grid=!grid;render();return}if(tool==='text'){let t=prompt('متن موردنظر را وارد کنید:');if(t)add({type:'text',a:p,text:t,color,width:lineWidth});return}
+if(tool==='pen'||tool==='highlighter'||tool==='eraser')drawing={type:tool,points:[p],color,width:lineWidth};else if(tool==='point')add({type:'point',a:p,color,width:lineWidth});else drawing={type:tool,a:p,b:p,c:p,color,width:lineWidth}});
+canvas.addEventListener('pointermove',e=>{if(!drawing)return;let p=pos(e);if(drawing.points)drawing.points.push(p);else{drawing.b=p;if(drawing.type==='triangle')drawing.c={x:drawing.a.x+(p.x-drawing.a.x)*2,y:drawing.a.y}}render()});
+canvas.addEventListener('pointerup',()=>{if(drawing){add(drawing);drawing=null}});
+document.getElementById('undo').onclick=()=>{if(objects.length){let o=objects.pop();if(o.type!=='snapshot')redoStack.push(o);else if(objects.length){let prev=objects.pop();redoStack.push(prev)}render()}};
+document.getElementById('redo').onclick=()=>{let o=redoStack.pop();if(o){objects.push(o);render()}};
+document.getElementById('clear').onclick=()=>{if(confirm('تمام محتوای تخته پاک شود؟')){objects=[];redoStack=[];render()}};
+document.getElementById('export').onclick=()=>{let a=document.createElement('a');a.download='mathstudio-board.png';a.href=canvas.toDataURL('image/png');a.click()};
+document.getElementById('save').onclick=()=>{let blob=new Blob([JSON.stringify({objects,grid,notes:document.getElementById('notesText').value})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mathstudio-project.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('load').onclick=()=>document.getElementById('file').click();document.getElementById('file').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);objects=d.objects||[];grid=!!d.grid;document.getElementById('notesText').value=d.notes||'';render()}catch{alert('فایل پروژه معتبر نیست')}};r.readAsText(f)};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
+const funcs={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,sqrt:Math.sqrt,abs:Math.abs,log:Math.log10,ln:Math.log,exp:Math.exp,pi:Math.PI};
+function evaluate(s,x){let z=s.replace(/\^/g,'**').replace(/\bpi\b/g,'Math.PI').replace(/\be\b/g,'Math.E').replace(/\b(sin|cos|tan|asin|acos|atan|sqrt|abs|log|ln|exp)\s*\(/g,'Math.$1(').replace(/Math\.ln\(/g,'Math.log(').replace(/Math\.log\(/g,'Math.log10(');if(x!==undefined)z=z.replace(/\bx\b/g,'('+x+')');if(!/^[\d\s+\-*/().,%MathPIElogincostabsqrte]+$/.test(z))throw Error('عبارت نامعتبر است');return Function('"use strict";return ('+z+')')()}
+document.getElementById('calculate').onclick=()=>{try{let v=evaluate(document.getElementById('expr').value);document.getElementById('calcResult').textContent=Number.isFinite(v)?String(Number(v.toPrecision(12))):String(v)}catch(e){document.getElementById('calcResult').textContent='خطا: '+e.message}};
+document.getElementById('fraction').onclick=()=>{try{let v=evaluate(document.getElementById('expr').value),best=[0,1,Infinity];for(let d=1;d<=10000;d++){let n=Math.round(v*d),err=Math.abs(v-n/d);if(err<best[2])best=[n,d,err];if(err<1e-10)break}document.getElementById('calcResult').textContent=best[0]+'/'+best[1]+'  ≈  '+v}catch(e){document.getElementById('calcResult').textContent='خطا: '+e.message}};
+document.querySelectorAll('#keys button').forEach(b=>b.onclick=()=>{let i=document.getElementById('expr');i.value+=b.textContent==='( )'?'()':b.textContent;i.focus()});
+document.getElementById('plot').onclick=()=>{try{let s=document.getElementById('function').value,xmin=+document.getElementById('xmin').value,xmax=+document.getElementById('xmax').value;if(!(xmax>xmin))throw Error('بازه x نامعتبر است');let fn=x=>evaluate(s,x),origin={x:canvas.clientWidth/2,y:canvas.clientHeight/2},unit=canvas.clientWidth/(xmax-xmin);origin.x=-xmin*unit;add({type:'plot',fn,expr:s,origin,unit,color,width:2});}catch(e){alert('خطا در تابع: '+e.message)}};
+document.getElementById('triangleCalc').onclick=()=>{let a=+ga.value,b=+gb.value,c=+gc.value;if(a+b<=c||a+c<=b||b+c<=a){geoResult.textContent='این سه طول تشکیل مثلث نمی‌دهند.';return}let p=(a+b+c)/2,A=Math.sqrt(p*(p-a)*(p-b)*(p-c));geoResult.innerHTML=`محیط: ${a+b+c}<br>نیم‌محیط: ${p}<br>مساحت (هرون): ${A.toFixed(6)}<br>نوع مثلث: ${[a,b,c].sort((x,y)=>x-y).reduce((s,v)=>s+v*v,0)===2*Math.max(a,b,c)**2?'قائم‌الزاویه':'بررسی زاویه‌ها با قضیه فیثاغورس'}`};
+document.getElementById('circleCalc').onclick=()=>{let r=+radius.value;if(r<0){circleResult.textContent='شعاع باید نامنفی باشد.';return}circleResult.innerHTML=`محیط: ${(2*Math.PI*r).toFixed(6)}<br>مساحت: ${(Math.PI*r*r).toFixed(6)}<br>قطر: ${2*r}`};
+document.getElementById('trigCalc').onclick=()=>{let a=+angle.value,rad=angleUnit.value==='deg'?a*Math.PI/180:a;trigResult.innerHTML=`sin: ${Math.sin(rad).toFixed(10)}<br>cos: ${Math.cos(rad).toFixed(10)}<br>tan: ${Math.abs(Math.cos(rad))<1e-12?'تعریف‌نشده':Math.tan(rad).toFixed(10)}<br>زاویه برحسب رادیان: ${rad.toFixed(10)}`};
+document.getElementById('copyNotes').onclick=()=>navigator.clipboard?.writeText(notesText.value);
+resize();
+</script>
+</body></html>
